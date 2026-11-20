@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Domino Chain: The Point of No Return</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+:root{
+  --bg:#eef4f3; --card:#ffffff; --ink:#12303a; --muted:#40595d; --line:#b9cfcc;
+  --accent:#1f6f6a; --accent-ink:#ffffff; --good:#17663a; --good-bg:#e1f4e8;
+  --bad:#a3231b; --bad-bg:#fbe6e4; --gold:#8a5300; --gold-bg:#fff0d4; --shadow:rgba(18,48,58,.14);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1a1d; --card:#16272b; --ink:#e8f1f0; --muted:#a9c1c2; --line:#2f4a4e;
+    --accent:#5fc4bc; --accent-ink:#0a1a1c; --good:#6fdc98; --good-bg:#14352341;
+    --bad:#ff9d94; --bad-bg:#3a1a1840; --gold:#ffc766; --gold-bg:#3a2b0f; --shadow:rgba(0,0,0,.4);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1a1d; --card:#16272b; --ink:#e8f1f0; --muted:#a9c1c2; --line:#2f4a4e;
+  --accent:#5fc4bc; --accent-ink:#0a1a1c; --good:#6fdc98; --good-bg:#14352341;
+  --bad:#ff9d94; --bad-bg:#3a1a1840; --gold:#ffc766; --gold-bg:#3a2b0f; --shadow:rgba(0,0,0,.4);
+  color-scheme: dark;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Atkinson Hyperlegible',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;font-size:18px;line-height:1.5;
+  padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(32px + env(safe-area-inset-bottom,0px))}
+.wrap{max-width:920px;margin:0 auto}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:clamp(24px,5vw,34px);line-height:1.15;margin:0}
+.sub{color:var(--muted);margin:2px 0 0;font-size:16px}
+.hud{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pill{background:var(--card);border:2px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:700;font-size:16px;white-space:nowrap}
+.pill.score{border-color:var(--accent)}
+.panel{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 6px 18px var(--shadow)}
+.panel h2{margin:0 0 6px;font-size:clamp(21px,4vw,26px);line-height:1.2}
+.panel p{margin:6px 0 12px}
+.btn{font:inherit;font-weight:700;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);border-radius:12px;padding:12px 20px;min-height:48px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn:focus-visible,.tile:focus-visible,.opt:focus-visible,.cardbtn:focus-visible{outline:4px solid var(--gold);outline-offset:2px}
+.btn:hover{filter:brightness(1.08)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.cardbtn{font:inherit;text-align:left;display:flex;gap:12px;align-items:flex-start;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:12px;min-height:48px;cursor:pointer;transition:transform .12s,border-color .12s}
+.cardbtn:hover{border-color:var(--accent);transform:translateY(-2px)}
+.badge{flex:none;width:38px;height:38px;border-radius:9px;border:2px solid var(--accent);color:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:20px}
+.cardbtn.shake{animation:shake .35s}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+.chain{display:flex;flex-direction:column;gap:8px;margin:10px 0 16px}
+.tile{display:flex;gap:12px;align-items:flex-start;background:var(--good-bg);border:2px solid var(--good);border-radius:12px;padding:10px 12px;transform-origin:left bottom;animation:fall .5s ease-out}
+.tile .n{flex:none;width:30px;height:30px;border-radius:50%;background:var(--good);color:var(--card);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px}
+@keyframes fall{0%{transform:rotate(-70deg) translateY(-14px);opacity:0}70%{transform:rotate(4deg);opacity:1}100%{transform:rotate(0)}}
+.msg{border-radius:12px;padding:10px 14px;margin:10px 0;border:2px solid var(--line)}
+.msg.hint{background:var(--gold-bg);border-color:var(--gold);color:var(--ink)}
+.msg.good{background:var(--good-bg);border-color:var(--good)}
+.msg.bad{background:var(--bad-bg);border-color:var(--bad)}
+.opts{display:flex;flex-direction:column;gap:10px;margin:10px 0}
+.opt{font:inherit;text-align:left;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:12px 14px;min-height:48px;cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt[disabled]{cursor:default}
+.opt.right{background:var(--good-bg);border-color:var(--good)}
+.opt.wrong{background:var(--bad-bg);border-color:var(--bad)}
+.eventbox{background:var(--bg);border:2px dashed var(--line);border-radius:12px;padding:12px;margin:8px 0;display:flex;gap:12px;align-items:flex-start}
+.small{font-size:16px;color:var(--muted)}
+.progress{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin:6px 0 14px}
+.progress>i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+.rank{font-size:clamp(26px,6vw,38px);font-weight:700;color:var(--accent);margin:6px 0}
+.key h3{margin:16px 0 4px;font-size:19px}
+.key ol,.key ul{margin:4px 0 8px;padding-left:22px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion: reduce){.tile{animation:none}.cardbtn.shake{animation:none}.cardbtn:hover{transform:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Domino Chain: The Point of No Return</h1>
+      <p class="sub">Gris Grimly’s Frankenstein, Volume III</p>
+    </div>
+    <div class="hud" id="hud" hidden>
+      <span class="pill" id="roundPill">Round 1 of 4</span>
+      <span class="pill score">Sparks: <span id="sparks">0</span></span>
+    </div>
+  </header>
+  <main id="app" tabindex="-1"></main>
+  <div id="live" class="sr" role="status" aria-live="polite"></div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- Content ---------- */
+  var ORDER = [
+    {id:"F", text:"Victor begins building a mate for the creature.", hint:"Nothing can be torn apart before it is built. What does Victor start doing?"},
+    {id:"C", text:"Victor doubts his work. He fears a second creature could bring a curse on future generations.", hint:"Before he destroys his work, two things happen: Victor doubts, and the creature appears at the window."},
+    {id:"H", text:"The creature appears at the window with a ghastly grin while Victor works.", hint:"Before he destroys his work, two things happen: Victor doubts, and the creature appears at the window."},
+    {id:"A", text:"Victor tears the half-finished mate to pieces while the creature watches.", hint:"Victor has doubted and seen the grin. What does he do to the half-finished mate?"},
+    {id:"J", text:"The creature vows revenge: “I shall be with you on your wedding-night.”", hint:"The creature has watched his last hope destroyed. What does he promise?"},
+    {id:"D", text:"On the wedding night, the creature kills Elizabeth.", hint:"The creature promised to be there on the wedding night. What happens then?"},
+    {id:"I", text:"Victor vows to hunt the creature and follows him north across the ice.", hint:"Victor has lost Elizabeth. What does he decide to do about the creature?"},
+    {id:"B", text:"Captain Walton’s crew finds Victor, weak and half-frozen, on the ice.", hint:"Victor is far north on the ice, worn out. Who finds him?"},
+    {id:"G", text:"Victor tells Walton his story and dies on the ship.", hint:"Walton has found Victor weak. What does Victor do with his story, and what happens to him?"},
+    {id:"E", text:"The creature mourns over Victor’s body and says he will end his own life.", hint:"Victor is gone. What does the creature do?"}
+  ];
+  var BYID = {}; ORDER.forEach(function(e){BYID[e.id]=e;});
+
+  var R2 = [
+    {card:"F", choice:"victor", explain:"Victor chose to start the work, because he had promised the creature a mate.",
+     motives:[
+      {t:"He promised the creature a mate to stop the violence and to protect his family.", ok:true},
+      {t:"He wanted to prove he could be famous for making life again.", ok:false},
+      {t:"He wanted to punish the creature for what he had done.", ok:false}]},
+    {card:"A", choice:"victor", explain:"Victor chose to destroy the mate, so the creature’s last hope was gone.",
+     motives:[
+      {t:"He feared two creatures could harm the whole world.", ok:true},
+      {t:"He decided the mate was not good enough to finish.", ok:false},
+      {t:"He wanted the creature to leave him alone and not come back.", ok:false}]},
+    {card:"J", choice:"creature", explain:"The creature chose to make this threat.",
+     motives:[
+      {t:"Rage and loneliness after the broken promise.", ok:true},
+      {t:"He wanted to scare Victor into finishing a new mate quickly.", ok:false},
+      {t:"He planned to leave humans alone forever.", ok:false}]},
+    {card:"D", choice:"creature", explain:"The creature chose to carry out his vow.",
+     motives:[
+      {t:"Revenge, to make Victor as alone as he is.", ok:true},
+      {t:"He wanted to take Elizabeth’s place as Victor’s friend.", ok:false},
+      {t:"He was following Victor’s orders.", ok:false}]},
+    {card:"I", choice:"victor", explain:"Victor chose to hunt the creature.",
+     motives:[
+      {t:"Revenge and a sense of duty to destroy what he made.", ok:true},
+      {t:"He wanted to ask the creature for forgiveness.", ok:false},
+      {t:"He wanted to go home and rest.", ok:false}]}
+  ];
+
+  var R3 = [
+    {lead:"Because Victor tore the half-finished mate apart, the creature…",
+     opts:[{t:"vowed revenge on Victor’s wedding night.", ok:true},{t:"helped Victor finish a new mate.", ok:false},{t:"left Victor alone for good.", ok:false}],
+     explain:"The destroyed mate ended the creature’s hope, so he vowed revenge."},
+    {lead:"Because the creature killed Elizabeth, Victor…",
+     opts:[{t:"gave up and went home to rest.", ok:false},{t:"vowed to hunt the creature north across the ice.", ok:true},{t:"asked the creature to forgive him.", ok:false}],
+     explain:"Losing Elizabeth pushed Victor to hunt the creature."},
+    {lead:"Because Victor chased the creature north across the ice, Captain Walton’s crew…",
+     opts:[{t:"found him weak and half-frozen.", ok:true},{t:"arrested the creature at the dock.", ok:false},{t:"never met either of them.", ok:false}],
+     explain:"The chase led Victor to the ice, where Walton’s crew found him."},
+    {lead:"Because Victor died on the ship, the creature…",
+     opts:[{t:"started building a new mate for himself.", ok:false},{t:"mourned over Victor’s body and said he would end his own life.", ok:true},{t:"went back to live with the cottagers.", ok:false}],
+     explain:"With Victor gone, the creature had lost the one person his story was tied to."}
+  ];
+
+  var R4 = [
+    {card:"A", reasons:[
+      {t:"After the mate is destroyed, the creature loses his last hope, so his revenge becomes certain.", v:30},
+      {t:"After the mate is destroyed, Victor feels sad, so the story ends sadly.", v:0},
+      {t:"After the mate is destroyed, the creature is angry, so he leaves.", v:12}]},
+    {card:"J", reasons:[
+      {t:"After the vow, the creature has promised to strike, so a deadly ending is set unless Victor stops him.", v:30},
+      {t:"After the vow, Victor gets married, so the wedding is the problem.", v:0},
+      {t:"After the vow, the creature is quiet, so nothing more happens.", v:12}]},
+    {card:"D", reasons:[
+      {t:"After Elizabeth’s death, Victor has lost everything and has no peaceful path left, so only the chase remains.", v:30},
+      {t:"After Elizabeth’s death, Victor is sad, so he goes to sleep.", v:0},
+      {t:"After Elizabeth’s death, the story needs an ending, so the author ends it.", v:12}]},
+    {card:"I", reasons:[
+      {t:"After Victor vows to hunt the creature, the chase to the ice cannot be stopped, so the final meeting is certain.", v:30},
+      {t:"After Victor’s vow, he travels, so he sees new places.", v:0},
+      {t:"After Victor’s vow, he is tired, so the creature feels sorry for him.", v:12}]}
+  ];
+
+  /* ---------- State ---------- */
+  var state;
+  function fresh(){ return {screen:"intro", sparks:0, round:1,
+    r1:{placed:[], remaining:ORDER.map(function(e){return e.id;}), misses:0, hintShown:"", shuffled:null, lastMsg:""},
+    r2:{i:0, step:0, picked:null, done:false},
+    r3:{i:0, picked:null},
+    r4:{card:null, picked:null}}; }
+  var app = document.getElementById("app");
+  var hud = document.getElementById("hud");
+  var live = document.getElementById("live");
+
+  function esc(s){ return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];}); }
+  function shuffle(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;} return a; }
+  function say(t){ live.textContent=""; setTimeout(function(){live.textContent=t;},30); }
+  function setHud(){
+    hud.hidden = (state.screen==="intro"||state.screen==="teacher");
+    document.getElementById("roundPill").textContent = state.screen==="done" ? "Finished" : "Round "+state.round+" of 4";
+    document.getElementById("sparks").textContent = state.sparks;
+  }
+  function focusApp(){ try{ app.focus({preventScroll:true}); window.scrollTo({top:0,behavior:"smooth"}); }catch(e){} }
+
+  /* ---------- Screens ---------- */
+  function intro(){
+    state.screen="intro"; setHud();
+    app.innerHTML =
+      '<section class="panel"><h2>Can you find the point of no return?</h2>'+
+      '<p>Volume III is a chain of dominoes. One choice knocks into the next. Put the events in order, work out whose choice started each one and why, and decide the moment the ending could no longer be stopped.</p>'+
+      '<p class="small">Four rounds. About 10 minutes. You can play alone or with a partner. Nothing is saved, and no names are asked for.</p>'+
+      '<div class="row"><button class="btn" id="start">Start the case</button></div>'+
+      '<p class="small" style="margin-top:14px">Keep your copy of Volume III nearby, because your teacher may ask you to find the page for each event.</p></section>';
+    document.getElementById("start").onclick=function(){ state=fresh(); round1(); };
+  }
+
+  /* Round 1: build the chain */
+  function expectedSet(){
+    var idx = state.r1.placed.length;
+    if(idx===1||idx===2){
+      return ["C","H"].filter(function(x){return state.r1.remaining.indexOf(x)>-1;});
+    }
+    return [ORDER[idx].id];
+  }
+  function r1Hint(){
+    var idx=state.r1.placed.length; return ORDER[idx].hint;
+  }
+  function round1(){
+    state.screen="r1"; state.round=1; setHud();
+    var r=state.r1;
+    if(!r.shuffled) r.shuffled = shuffle(ORDER.map(function(e){return e.id;}));
+    var done = r.placed.length===ORDER.length;
+    var chainHtml = r.placed.map(function(id,i){
+      return '<div class="tile"><span class="n">'+(i+1)+'</span><span>'+esc(BYID[id].text)+'</span></div>';
+    }).join("");
+    var cards = r.shuffled.filter(function(id){return r.placed.indexOf(id)===-1;}).map(function(id){
+      return '<button class="cardbtn" data-id="'+id+'"><span class="badge" aria-hidden="true">'+id+'</span><span><span class="sr">Card '+id+': </span>'+esc(BYID[id].text)+'</span></button>';
+    }).join("");
+    var pct = Math.round(r.placed.length/ORDER.length*100);
+    app.innerHTML =
+      '<section class="panel"><h2>Round 1: Build the chain</h2>'+
+      '<p>Tap the domino that happened <b>next</b> in Volume III. Each correct domino joins the chain.</p>'+
+      '<div class="progress" aria-hidden="true"><i style="width:'+pct+'%"></i></div>'+
+      '<div class="chain" aria-label="Your chain so far">'+chainHtml+'</div>'+
+      (r.lastMsg ? '<div class="msg '+(r.lastMsgType||"hint")+'">'+r.lastMsg+'</div>' : '')+
+      (done ? '<div class="msg good"><b>The chain is complete.</b> Each domino fell because of the one before it.</div><div class="row"><button class="btn" id="next">On to Round 2</button></div>'
+            : '<div class="grid" role="group" aria-label="Remaining dominoes">'+cards+'</div>')+
+      '</section>';
+    if(!done){
+      Array.prototype.forEach.call(app.querySelectorAll(".cardbtn"),function(b){
+        b.onclick=function(){ pickR1(b.getAttribute("data-id"), b); };
+      });
+    } else {
+      document.getElementById("next").onclick=function(){ round2(); };
+    }
+  }
+  function pickR1(id, btn){
+    var r=state.r1; var ok = expectedSet().indexOf(id)>-1;
+    if(ok){
+      var gain = r.misses===0 ? 5 : (r.misses===1 ? 3 : 1);
+      state.sparks += gain; r.placed.push(id); r.remaining = r.remaining.filter(function(x){return x!==id;});
+      r.misses=0; r.hintShown="";
+      r.lastMsg = "+"+gain+" sparks. Domino "+r.placed.length+" is in place."; r.lastMsgType="good";
+      say("Correct. "+r.lastMsg);
+      round1();
+    } else {
+      r.misses++;
+      btn.classList.add("shake");
+      r.lastMsg = "Not yet. That one did not come next. " + (r.misses>=2 ? "<b>Hint:</b> "+esc(r1Hint()) : "Ask yourself: what had to happen right before it?");
+      r.lastMsgType="hint";
+      say("Not yet. Try again.");
+      setTimeout(round1,350);
+    }
+  }
+
+  /* Round 2: choice or chance */
+  function round2(){
+    state.screen="r2"; state.round=2; setHud();
+    var r=state.r2, q=R2[r.i];
+    var ev=BYID[q.card];
+    var head='<section class="panel"><h2>Round 2: Choice or chance?</h2>'+
+      '<div class="progress" aria-hidden="true"><i style="width:'+Math.round((r.i*2+r.step)/10*100)+'%"></i></div>'+
+      '<div class="eventbox"><span class="badge" aria-hidden="true">'+q.card+'</span><div><b>Card '+q.card+':</b> '+esc(ev.text)+'</div></div>';
+    var body="";
+    if(r.step===0){
+      var opts=[["victor","Victor’s choice"],["creature","The creature’s choice"],["chance","Chance"]];
+      body='<p><b>Whose choice set this off?</b></p><div class="opts">'+opts.map(function(o){
+        return '<button class="opt" data-v="'+o[0]+'">'+o[1]+'</button>';}).join("")+'</div>';
+    } else if(r.step===1){
+      var m=q.motives; if(!r.order) r.order=shuffle([0,1,2]);
+      body='<p><b>Why? Pick the best motive.</b></p><div class="opts">'+r.order.map(function(k){
+        return '<button class="opt" data-k="'+k+'">'+esc(m[k].t)+'</button>';}).join("")+'</div>';
+    } else {
+      body=r.feedback;
+    }
+    app.innerHTML=head+body+'</section>';
+    if(r.step===0){
+      Array.prototype.forEach.call(app.querySelectorAll(".opt"),function(b){
+        b.onclick=function(){
+          var ok=b.getAttribute("data-v")===q.choice; if(ok) state.sparks+=4;
+          r.feedback=(ok?'<div class="msg good"><b>Yes, +4 sparks.</b> ':'<div class="msg bad"><b>Not quite.</b> ')+esc(q.explain)+'</div>';
+          r.step=1; r.pickedChoice=ok; say(ok?"Correct, plus 4 sparks.":"Not quite.");
+          round2Interim();
+        };
+      });
+    } else if(r.step===1){
+      Array.prototype.forEach.call(app.querySelectorAll(".opt"),function(b){
+        b.onclick=function(){
+          var k=+b.getAttribute("data-k"); var ok=q.motives[k].ok; if(ok) state.sparks+=6;
+          var correct=q.motives.filter(function(x){return x.ok;})[0].t;
+          Array.prototype.forEach.call(app.querySelectorAll(".opt"),function(o){
+            o.disabled=true; var kk=+o.getAttribute("data-k");
+            if(q.motives[kk].ok) o.classList.add("right"); else if(kk===k) o.classList.add("wrong");
+          });
+          var last=(r.i===R2.length-1);
+          var fb='<div class="msg '+(ok?'good':'bad')+'"><b>'+(ok?'Yes, +6 sparks.':'Not quite.')+'</b> The best motive: '+esc(correct)+'</div>'+
+                 '<div class="row"><button class="btn" id="nx">'+(last?'On to Round 3':'Next domino')+'</button></div>';
+          app.querySelector(".panel").insertAdjacentHTML("beforeend",fb);
+          setHud(); say(ok?"Correct, plus 6 sparks.":"Not quite.");
+          document.getElementById("nx").onclick=function(){
+            if(last){ round3(); } else { r.i++; r.step=0; r.order=null; r.feedback=""; round2(); }
+          };
+        };
+      });
+    }
+    setHud();
+  }
+  function round2Interim(){
+    var r=state.r2, q=R2[r.i];
+    // show feedback for step 0 above the motive question
+    state.screen="r2"; setHud();
+    var ev=BYID[q.card]; var m=q.motives; r.order=shuffle([0,1,2]);
+    app.innerHTML='<section class="panel"><h2>Round 2: Choice or chance?</h2>'+
+      '<div class="progress" aria-hidden="true"><i style="width:'+Math.round((r.i*2+1)/10*100)+'%"></i></div>'+
+      '<div class="eventbox"><span class="badge" aria-hidden="true">'+q.card+'</span><div><b>Card '+q.card+':</b> '+esc(ev.text)+'</div></div>'+
+      r.feedback+'<p><b>Why? Pick the best motive.</b></p><div class="opts">'+r.order.map(function(k){
+        return '<button class="opt" data-k="'+k+'">'+esc(m[k].t)+'</button>';}).join("")+'</div></section>';
+    Array.prototype.forEach.call(app.querySelectorAll(".opt"),function(b){
+      b.onclick=function(){
+        var k=+b.getAttribute("data-k"); var ok=m[k].ok; if(ok) state.sparks+=6;
+        var correct=m.filter(function(x){return x.ok;})[0].t;
+        Array.prototype.forEach.call(app.querySelectorAll(".opt"),function(o){
+          o.disabled=true; var kk=+o.getAttribute("data-k");
+          if(m[kk].ok) o.classList.add("right"); else if(kk===k) o.classList.add("wrong");
+        });
+        var last=(r.i===R2.length-1);
+        app.querySelector(".panel").insertAdjacentHTML("beforeend",
+          '<div class="msg '+(ok?'good':'bad')+'"><b>'+(ok?'Yes, +6 sparks.':'Not quite.')+'</b> The best motive: '+esc(correct)+'</div>'+
+          '<div class="row"><button class="btn" id="nx">'+(last?'On to Round 3':'Next domino')+'</button></div>');
+        setHud(); say(ok?"Correct, plus 6 sparks.":"Not quite.");
+        document.getElementById("nx").onclick=function(){
+          if(last){ round3(); } else { r.i++; r.step=0; r.order=null; r.feedback=""; round2(); }
+        };
+      };
+    });
+  }
+
+  /* Round 3: because chain */
+  function round3(){
+    state.screen="r3"; state.round=3; setHud(); focusApp();
+    var r=state.r3, q=R3[r.i]; var order=shuffle([0,1,2]);
+    app.innerHTML='<section class="panel"><h2>Round 3: Because… happened</h2>'+
+      '<div class="progress" aria-hidden="true"><i style="width:'+Math.round(r.i/R3.length*100)+'%"></i></div>'+
+      '<p>Finish the cause and effect.</p><p><b>'+esc(q.lead)+'</b></p><div class="opts">'+
+      order.map(function(k){return '<button class="opt" data-k="'+k+'">'+esc(q.opts[k].t)+'</button>';}).join("")+'</div></section>';
+    Array.prototype.forEach.call(app.querySelectorAll(".opt"),function(b){
+      b.onclick=function(){
+        var k=+b.getAttribute("data-k"); var ok=q.opts[k].ok; if(ok) state.sparks+=10;
+        Array.prototype.forEach.call(app.querySelectorAll(".opt"),function(o){
+          o.disabled=true; var kk=+o.getAttribute("data-k");
+          if(q.opts[kk].ok) o.classList.add("right"); else if(kk===k) o.classList.add("wrong");
+        });
+        var last=(r.i===R3.length-1);
+        app.querySelector(".panel").insertAdjacentHTML("beforeend",
+          '<div class="msg '+(ok?'good':'bad')+'"><b>'+(ok?'Yes, +10 sparks.':'Not quite.')+'</b> '+esc(q.explain)+'</div>'+
+          '<div class="row"><button class="btn" id="nx">'+(last?'On to the final round':'Next link')+'</button></div>');
+        setHud(); say(ok?"Correct, plus 10 sparks.":"Not quite.");
+        document.getElementById("nx").onclick=function(){ if(last){ round4(); } else { r.i++; round3(); } };
+      };
+    });
+  }
+
+  /* Round 4: point of no return */
+  function round4(){
+    state.screen="r4"; state.round=4; setHud(); focusApp();
+    var r=state.r4;
+    if(!r.card){
+      app.innerHTML='<section class="panel"><h2>Final round: The point of no return</h2>'+
+        '<p>The point of no return is the moment after which the ending could not be avoided. Pick the domino you think it is. Then prove it.</p>'+
+        '<div class="grid">'+R4.map(function(x){
+          return '<button class="cardbtn" data-c="'+x.card+'"><span class="badge" aria-hidden="true">'+x.card+'</span><span><span class="sr">Card '+x.card+': </span>'+esc(BYID[x.card].text)+'</span></button>';}).join("")+'</div></section>';
+      Array.prototype.forEach.call(app.querySelectorAll(".cardbtn"),function(b){
+        b.onclick=function(){ r.card=b.getAttribute("data-c"); r.order=shuffle([0,1,2]); round4(); };
+      });
+    } else {
+      var q=R4.filter(function(x){return x.card===r.card;})[0];
+      app.innerHTML='<section class="panel"><h2>Final round: The point of no return</h2>'+
+        '<div class="eventbox"><span class="badge" aria-hidden="true">'+q.card+'</span><div><b>Your pick, Card '+q.card+':</b> '+esc(BYID[q.card].text)+'</div></div>'+
+        '<p><b>Which inference best proves that the ending could not be avoided after this moment?</b></p><div class="opts">'+
+        r.order.map(function(k){return '<button class="opt" data-k="'+k+'">'+esc(q.reasons[k].t)+'</button>';}).join("")+'</div>'+
+        '<div class="row"><button class="btn ghost" id="back">Pick a different domino</button></div></section>';
+      document.getElementById("back").onclick=function(){ r.card=null; round4(); };
+      Array.prototype.forEach.call(app.querySelectorAll(".opt"),function(b){
+        b.onclick=function(){
+          var k=+b.getAttribute("data-k"); var v=q.reasons[k].v; state.sparks+=v;
+          Array.prototype.forEach.call(app.querySelectorAll(".opt"),function(o){
+            o.disabled=true; var kk=+o.getAttribute("data-k");
+            if(q.reasons[kk].v===30) o.classList.add("right"); else if(kk===k) o.classList.add("wrong");
+          });
+          var cls = v===30?'good':(v>0?'hint':'bad');
+          var txt = v===30?'Strong proof, +30 sparks.':(v>0?'Partly there, +'+v+' sparks. The strongest proof explains why no choice was left.':'Not quite. The strongest proof explains why no choice was left.');
+          app.querySelector(".panel").insertAdjacentHTML("beforeend",
+            '<div class="msg '+cls+'"><b>'+txt+'</b></div><div class="row"><button class="btn" id="fin">See my rank</button></div>');
+          setHud(); say(txt);
+          document.getElementById("fin").onclick=finish;
+        };
+      });
+    }
+  }
+
+  function finish(){
+    state.screen="done"; setHud(); focusApp();
+    var s=state.sparks, rank= s>=150?"Master Detective": s>=110?"Case Cracker": s>=70?"Rookie Sleuth":"Keep investigating";
+    app.innerHTML='<section class="panel"><h2>Case closed</h2>'+
+      '<div class="rank">'+rank+'</div><p><b>'+s+'</b> of 170 sparks.</p>'+
+      '<p>You traced how one choice knocks into the next. Now take it to your page: for your point of no return, find the page in Volume III and write what it shows and what you infer.</p>'+
+      '<div class="row"><button class="btn" id="again">Play again</button></div></section>';
+    document.getElementById("again").onclick=function(){ state=fresh(); round1(); };
+  }
+
+  /* ---------- Teacher key ---------- */
+  function teacher(){
+    state.screen="teacher"; setHud();
+    app.innerHTML='<section class="panel key"><h2>Teacher answer key</h2>'+
+      '<p class="small">Nothing here is shown to students unless they add #teacher to the link. The event cards are written from the main events of the novel, so check them against your class copy of Volume III.</p>'+
+      '<h3>Round 1: story order</h3><ol>'+ORDER.map(function(e){return '<li>Card '+e.id+': '+esc(e.text)+'</li>';}).join("")+'</ol>'+
+      '<p class="small">Cards C and H are accepted in either order.</p>'+
+      '<h3>Round 2: choice and motive</h3><ul>'+R2.map(function(q){
+        var m=q.motives.filter(function(x){return x.ok;})[0].t;
+        return '<li>Card '+q.card+': '+(q.choice==="victor"?"Victor":"The creature")+'. Motive: '+esc(m)+'</li>';}).join("")+'</ul>'+
+      '<h3>Round 3: because chain</h3><ul>'+R3.map(function(q){
+        var o=q.opts.filter(function(x){return x.ok;})[0].t; return '<li>'+esc(q.lead)+' '+esc(o)+'</li>';}).join("")+'</ul>'+
+      '<h3>Final round: point of no return</h3><p>Any of the four cards can be defended. The 30-spark reasons explain why no choice was left after that moment. Weaker reasons only describe what happened next.</p>'+
+      '<div class="row"><button class="btn" id="home">Back to the game</button></div></section>';
+    document.getElementById("home").onclick=function(){ location.hash=""; };
+  }
+
+  /* ---------- Routing ---------- */
+  function route(){
+    if(location.hash==="#teacher"){ if(!state) state=fresh(); teacher(); }
+    else { if(!state||state.screen==="teacher"){ state=fresh(); } if(state.screen==="intro"||state.screen==="teacher") intro(); }
+  }
+  state=fresh();
+  window.addEventListener("hashchange",route);
+  route();
+})();
+</script>
+</body>
+</html>
